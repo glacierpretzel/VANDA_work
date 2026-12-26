@@ -103,8 +103,9 @@ def correlator(template_str, trig_times, peak_amps):
         c = []
         m = []
         for h in height:
-            distance = len(templates[i][0])
-            
+            print(template[0].stats.endtime-template[0].stats.starttime)
+            distance = 10
+            #print(templates[i][0])
             detections, corr = correlation_detector(st, template, h, distance, template_magnitudes=template_magnitudes, template_names = i)
             more_ds.append(detections)
             for det in detections:
@@ -163,15 +164,16 @@ print('Start', date1, 'Stop', date2, 'Plot?', plot)
 st, trig_times, peak_amps, sliced_wvf = picker(date1, date2, plot)
 #Calculating the trigger/filtered_picker dataframes
 trigger_df, filtered_df = dataframe_creator(trig_times, peak_amps)
-output_dir = 'data'
-filtered_df.to_csv(os.path.join(output_dir, f"Trig_filt_{filtered_df['onset'][1]}.csv"))
-trigger_df.to_csv(os.path.join(output_dir, f"Trigs_{trigger_df['onset'][1]}.csv"))
+#output_dir = 'data'
+#filtered_df.to_csv(os.path.join(output_dir, f"Trig_filt_{filtered_df['onset'][1]}.csv"))
+#trigger_df.to_csv(os.path.join(output_dir, f"Trigs_{trigger_df['onset'][1]}.csv"))
 
 #Now calculate the correlations
 file_corr, file_filt_corr = correlator(template_list, trig_times, peak_amps)
 
 #Let's plot! oh who am I kidding. it's more like, let's plot.
-for file in file_corr:
-    
-    stat_plotter(trigger_df, file)
-
+for i, file in enumerate(file_corr):
+    print(f'Template #{i+1}')
+    stat_plotter(file, trigger_df, i)
+    #print(file, trigger_df)
+    just_the_times(file, filtered_df)

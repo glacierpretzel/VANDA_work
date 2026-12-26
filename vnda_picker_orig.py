@@ -37,15 +37,15 @@ def create_parser():
 def picker(date1,date2, plot):
     #----------------------------------------------------
     # Picker thresholds - these will need to be tweaked:
-    trigger_on = 4.5
-    trigger_off = 1.0
+    trigger_on = 3
+    trigger_off = 0.5
     #----------------------------------------------------
     
     
     # Attach to client
     #client = Client(base_url='http://10.30.5.28:8080', debug=True, user='ken', password='grayling')
     
-    client2 = Client('IRIS')
+    client2 = Client("IRIS")
     
     # Get data
     try:
@@ -53,7 +53,7 @@ def picker(date1,date2, plot):
             station='VNDA',
             network='*',
             location='*',
-            channel='BHZ',
+            channel='BHN',
             starttime=date1,
             endtime=date2,
             attach_response=True
@@ -73,7 +73,7 @@ def picker(date1,date2, plot):
     st.detrend(type="demean")
     a = st.copy()
     #st.normalize()
-    #st[0].taper(0.01)
+    st[0].taper(0.01)
     st.filter("bandpass", freqmin=2, freqmax=8)
     
     # Set-up triggers
@@ -92,15 +92,24 @@ def picker(date1,date2, plot):
     
     #try:
         # Find events
-        #cat = client.get_events(starttime = date1, endtime = date2,  minmagnitude = 5, maxmagnitude = 9) #I don't think this is actually working. 
-    #except:
-        #print('No earthquakes for this time period.')
-        #cat = 0
-    
-    
+        #cat = client2.get_events(starttime = date1, endtime = date2,  minmagnitude = 5, maxmagnitude = 9)
+        #if len(cat) == 0:
+            #print('No earthquakes for this time period.')
+        #else:
+            #print(f"Found {len(cat)} earthquakes.")
+    #except Exception as e:
+    # Handles API timeouts, connection errors, or bad parameters
+        #print(f"An error occurred while fetching data: {e}")
+
+            
+ 
+    #earthquake_set = set(earthquake_times) 
+    #triggers = [t for t in initial_triggers if t not in earthquake_set]
+
     trig_times = []
     peak_amps = []
     sliced_wvf = []
+
     
     for trigger in triggers:
         onset = st[0].stats.starttime + trigger[0] / sr
@@ -112,17 +121,18 @@ def picker(date1,date2, plot):
             #Filtering by max amplitude. 
             max_amp = max(abs(sliced.data))
             #print(max_amp)
-            if max_amp>1E-9: # nm
+            if max_amp>0.5E-9: # nm
                 trig_times.append([onset, offset]) 
                 peak_amps.append(max_amp)
                 
                 #Making first waveform slightly shorter than the rest of them so I can manually make families for template matching
-                slc = st[0].slice(onset-1.5, offset+1)
+                slc = st[0].slice(onset-5, offset+5)
                 #slc = slc.normalize()
                 sliced_wvf.append(slc)
                 
                 #if max_amp > 1.4E-8:
                     #print(f'Thats a big one!')
+    
     #trig_times.write(f'trig_times_{st[0].stats.starttime}.csv', )
     # Plot the results ------------------------------
 
@@ -168,7 +178,7 @@ date1 = UTCDateTime(args.date1)
 date2 = UTCDateTime(args.date2)
 plot = args.plot
 
-#st, trig_times, peak_amps, sliced_wvf = picker(date1, date2)
+st, trig_times, peak_amps, sliced_wvf = picker(date1, date2, plot)
 
 
 

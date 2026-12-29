@@ -40,8 +40,6 @@ def picker(date1,date2, plot):
     trigger_on = 3
     trigger_off = 0.5
     #----------------------------------------------------
-    
-    
     # Attach to client
     #client = Client(base_url='http://10.30.5.28:8080', debug=True, user='ken', password='grayling')
     
@@ -66,6 +64,7 @@ def picker(date1,date2, plot):
     sr = st[0].stats.sampling_rate
     
     pre_filt = [0.001, 0.005, sr / 2 - 2, sr / 2]
+    
     st.remove_response(output = 'DISP', pre_filt = pre_filt, taper=False)
     st.merge(fill_value = 'interpolate')
     
@@ -74,6 +73,7 @@ def picker(date1,date2, plot):
     a = st.copy()
     #st.normalize()
     st[0].taper(0.01)
+    
     st.filter("bandpass", freqmin=2, freqmax=8)
     
     # Set-up triggers
@@ -170,7 +170,7 @@ def picker(date1,date2, plot):
         ax.title.set_text('VNDA Signals')
         plt.show()
         
-    return st, trig_times, peak_amps, sliced_wvf
+    return st, trig_times, peak_amps, sliced_wvf, a
     
 args = create_parser().parse_args()
 
@@ -178,8 +178,4 @@ date1 = UTCDateTime(args.date1)
 date2 = UTCDateTime(args.date2)
 plot = args.plot
 
-st, trig_times, peak_amps, sliced_wvf = picker(date1, date2, plot)
-
-
-
-
+st, trig_times, peak_amps, sliced_wvf, a = picker(date1, date2, plot)

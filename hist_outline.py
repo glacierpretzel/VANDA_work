@@ -82,7 +82,7 @@ def interevent_spacing(df1, df2, label1="Correlation", label2="STA/LTA Picker"):
     plt.show()
 
     fig,ax = plt.subplots()
-    months = list(calendar.month_abbr[1:])
+    #months = list(calendar.month_abbr[1:])
     for i, avgs in enumerate(df1_mean):
         
         if i==0:
@@ -94,9 +94,9 @@ def interevent_spacing(df1, df2, label1="Correlation", label2="STA/LTA Picker"):
             ax.scatter(unique_months[i], df2_mean[i], color = 'red')
         ax.legend()
         
-        ax.set_xticks(ticks=unique_months, labels=months)
+        #ax.set_xticks(ticks=unique_months, labels=months) #Still need to get the labels working
     ax.set_ylabel('Average Monthly Interevent Spacing (minutes)')
-    fig.suptitle(f"Average Interevent Spacing for {df1['onset'][0].year}")
+    fig.suptitle(f"Average Interevent Spacing for {df1['onset'].iloc[0].year}")
     plt.show()
     return df1_mean, df2_mean
 
@@ -110,7 +110,13 @@ def stat_plotter(correlation, trigger, template_number):
     COLOR_df1 = 'red'
     trigger_label = 'STA/LTA Triggers'
     template_id = template_number
-
+    formated_date = 'mixed'
+    df['onset'] = pd.to_datetime(df['onset'], format = formated_date)
+    df1['onset'] = pd.to_datetime(df1['onset'])
+    df['interevent_time'] = pd.to_timedelta(df['interevent_time'])
+    df1['interevent_time'] = pd.to_timedelta(df1['interevent_time'])
+    df['local'] = pd.to_datetime(df['local'], format = formated_date)
+    df1['local'] = pd.to_datetime(df1['local'], utc=True).dt.tz_convert('Antarctica/McMurdo')
     #Calculate rolling averages
     df_rolling = df[['onset', 'interevent_time']].set_index('onset')
     df_rolling['interevent_time'] = df_rolling['interevent_time'].dt.total_seconds()/60
@@ -149,8 +155,14 @@ def stat_plotter(correlation, trigger, template_number):
     axs[0,1].set_ylabel('Number of Triggers per Hour')
 
     #HISTOGRAM STUFF
-    data1 = df['interevent_time'].dt.total_seconds() / 60
-    data2 = df1['interevent_time'].dt.total_seconds() / 60
+    data1 = df[(df['interevent_time'].dt.total_seconds() > 120) & 
+    (df['interevent_time'].dt.total_seconds() < 60*20)]
+    
+    data2 = df1[(df1['interevent_time'].dt.total_seconds() > 120) & 
+    (df1['interevent_time'].dt.total_seconds() < 60*20)]
+    
+    data1 = data1['interevent_time'].dt.total_seconds() / 60
+    data2 = data2['interevent_time'].dt.total_seconds() / 60
     
     min_val = min(data1.min(), data2.min())
     max_val = max(data1.max(), data2.max())
@@ -159,10 +171,11 @@ def stat_plotter(correlation, trigger, template_number):
     avg_val2 = np.mean(data2)
     # 2. Generate 30 equally spaced bins spanning the total range
     shared_bins = np.linspace(min_val, max_val, 31)  # 31 edges create 30 bins
-    
+    print(shared_bins)
     # 3. Plot both using the exact same bins
     axs[1,0].hist([data1, data2], bins=shared_bins, edgecolor='black', 
               color=['blue', 'red'], alpha=0.7)
+    #axs[1,0].set_xlim([0,60])
     
     axs[1, 0].axvline(avg_val1, color = COLOR_df, linestyle='dashed', linewidth=2, label=f'Correlation: {avg_val1:.2f} min')
     axs[1, 0].axvline(avg_val2, color = COLOR_df1, linestyle='dashed', linewidth=2, label=f'STA/LTA Picker: {avg_val2:.2f} min')
@@ -170,6 +183,7 @@ def stat_plotter(correlation, trigger, template_number):
     axs[1,0].set_xlabel('Time in Minutes')
     axs[1,0].set_title("Interevent Spacing")
     axs[1,0].set_ylabel('Occurances')
+    axs[1,0].set_yticks([])
     axs[1,0].legend()
     
     rolling_avg_df.plot(ax=axs[1,1], color = 'blue', legend=False)

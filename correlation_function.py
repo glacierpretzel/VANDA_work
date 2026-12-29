@@ -69,8 +69,10 @@ def dataframe_creator(trig_times, peak_amps):
     daily_utc = df.groupby(df['onset'].dt.day).size()
     #trigger_df['amplitude m'] = pd.DataFrame(peak_amps) #amplitude - displacement in meters
     
-    #Filtered to no events under 2 minute interspacing
-    filtered_df = df[df['interevent_time'].dt.total_seconds() > 120]
+    #Filtered to no events under 2 minute interspacing or over 10 minutes, very generous upper bounds
+    filtered_df = df[(df['interevent_time'].dt.total_seconds() > 120) & 
+    (df['interevent_time'].dt.total_seconds() < 60*20)]
+
     return df, filtered_df
     
 def correlator(template_str, trig_times, peak_amps):
@@ -120,29 +122,26 @@ def correlator(template_str, trig_times, peak_amps):
         detection_time.append(d)
         corrs.append(c)
         mags.append(m)
-    
-
     output_dir = 'data'
     file_corr = []
     file_filt_corr = []
     for i, d in enumerate(more_ds):
-
         if len(d)>0:
-            print('Making dataframe with correlations')
+            #print('Making dataframe with correlations')
             CORR_df, FILTERED_corr = dataframe_creator(d, mags[i])
-            if not CORR_df.empty:
+            # if not CORR_df.empty:
                 
-                file_name_corr = CORR_df['onset'].iloc[0].strftime('%Y-%m-%dT%H:%M:%S')
-                file_corr.append(CORR_df)
-                CORR_df.to_csv(os.path.join(output_dir, f"CORR_{file_name_corr}.csv"))
-            else:
-                print(f"No events found for CORR_df on template {i}")
+            #     file_name_corr = CORR_df['onset'].iloc[0].strftime('%Y-%m-%dT%H:%M:%S')
+            #     file_corr.append(CORR_df)
+            #     CORR_df.to_csv(os.path.join(output_dir, f"CORR_{file_name_corr}.csv"))
+            # else:
+            #     print(f"No events found for CORR_df on template {i}")
                 
             if not FILTERED_corr.empty:
                 print('Making dataframe with filtered correlations')
                 file_name_filt = FILTERED_corr['onset'].iloc[0].strftime('%Y-%m-%dT%H:%M:%S')
                 file_filt_corr.append(FILTERED_corr)
-                FILTERED_corr.to_csv(os.path.join(output_dir, f"FILT_{file_name_filt}.csv"))
+                FILTERED_corr.to_csv(os.path.join(output_dir, f"CORRELATOR_FILT_{file_name_filt}.csv"))
             else:
                 print(f"No events found for FILTERED_corr on template {i}")
         else:
@@ -150,7 +149,6 @@ def correlator(template_str, trig_times, peak_amps):
     return file_corr, file_filt_corr
 
 
-    
 args = create_parser().parse_args()
 
 template_list = args.template_list
@@ -161,19 +159,23 @@ plot = args.plot
 print('Start', date1, 'Stop', date2, 'Plot?', plot)
 
 # calls the sta/lta picker function from vnda_picker_org.py returning the data strea, trig, times, peak_amps, and all the sliced_wvfs
-st, trig_times, peak_amps, sliced_wvf = picker(date1, date2, plot)
+st, trig_times, peak_amps, sliced_wvf, a = picker(date1, date2, plot)
 #Calculating the trigger/filtered_picker dataframes
 trigger_df, filtered_df = dataframe_creator(trig_times, peak_amps)
 #output_dir = 'data'
-#filtered_df.to_csv(os.path.join(output_dir, f"Trig_filt_{filtered_df['onset'][1]}.csv"))
-#trigger_df.to_csv(os.path.join(output_dir, f"Trigs_{trigger_df['onset'][1]}.csv"))
+#filtered_df.to_csv(os.path.join(output_dir, f"Trig_filt_{filtered_df['onset'][0]}.csv"))
 
 #Now calculate the correlations
 file_corr, file_filt_corr = correlator(template_list, trig_times, peak_amps)
 
 #Let's plot! oh who am I kidding. it's more like, let's plot.
-for i, file in enumerate(file_corr):
-    print(f'Template #{i+1}')
-    stat_plotter(file, trigger_df, i)
-    #print(file, trigger_df)
-    just_the_times(file, filtered_df)
+for i, correlation_file in enumerate(file_filt_corr):
+    just_the_times(correlation_file, filtered_df)
+    interevent_spacing(correlation_file, filtered_df)
+    stat_plotter(correlation_file, filtered_df, i) #correlator, trigger
+    #print(f'Template #{i+1}')
+
+    # if (date2 -date1) > 30*24*60*60: #if the time period is more than a month, just calclate the histogram outline
+    #     hist_outline(correlation_file, filtered_df)
+    # else:
+    #     stat_plotter(correlation_file, filtered_df, i) #correlator, trigger

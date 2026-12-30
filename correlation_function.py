@@ -162,8 +162,8 @@ print('Start', date1, 'Stop', date2, 'Plot?', plot)
 st, trig_times, peak_amps, sliced_wvf, a = picker(date1, date2, plot)
 #Calculating the trigger/filtered_picker dataframes
 trigger_df, filtered_df = dataframe_creator(trig_times, peak_amps)
-#output_dir = 'data'
-#filtered_df.to_csv(os.path.join(output_dir, f"Trig_filt_{filtered_df['onset'][0]}.csv"))
+output_dir = 'data'
+filtered_df.to_csv(os.path.join(output_dir, f"Trig_filt_{filtered_df['onset'].iloc[0]}.csv"), index=False)
 
 #Now calculate the correlations
 file_corr, file_filt_corr = correlator(template_list, trig_times, peak_amps)

@@ -116,7 +116,7 @@ def stat_plotter(correlation, trigger, template_number):
     df['interevent_time'] = pd.to_timedelta(df['interevent_time'])
     df1['interevent_time'] = pd.to_timedelta(df1['interevent_time'])
     df['local'] = pd.to_datetime(df['local'], format = formated_date)
-    df1['local'] = pd.to_datetime(df1['local'], utc=True).dt.tz_convert('Antarctica/McMurdo')
+    df1['local'] = pd.to_datetime(df1['local'], format = formated_date)
     #Calculate rolling averages
     df_rolling = df[['onset', 'interevent_time']].set_index('onset')
     df_rolling['interevent_time'] = df_rolling['interevent_time'].dt.total_seconds()/60
@@ -186,8 +186,12 @@ def stat_plotter(correlation, trigger, template_number):
     axs[1,0].set_yticks([])
     axs[1,0].legend()
     
-    rolling_avg_df.plot(ax=axs[1,1], color = 'blue', legend=False)
-    rolling_avg_df1.plot(ax=axs[1,1], color = 'red', legend=False)
+    #rolling_avg_df.plot(ax=axs[1,1], color = 'blue', legend=False)
+    rolling_avg_df.rolling(window=5, min_periods=1).mean().plot(
+    ax=axs[1, 1], color='blue', legend=False)
+    rolling_avg_df1.rolling(window=5, min_periods=1).mean().plot(
+    ax=axs[1, 1], color='red', legend=False)
+    #rolling_avg_df1.plot(ax=axs[1,1], color = 'red', legend=False)
     
 
     axs[1,1].set_ylabel('Rolling average of interevent time (min)')

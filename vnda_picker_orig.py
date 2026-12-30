@@ -172,10 +172,10 @@ def picker(date1,date2, plot):
         
     return st, trig_times, peak_amps, sliced_wvf, a
     
-args = create_parser().parse_args()
+#args = create_parser().parse_args()
 
-date1 = UTCDateTime(args.date1)
-date2 = UTCDateTime(args.date2)
-plot = args.plot
+#date1 = UTCDateTime(args.date1)
+#date2 = UTCDateTime(args.date2)
+#plot = args.plot
 
-st, trig_times, peak_amps, sliced_wvf, a = picker(date1, date2, plot)
+#st, trig_times, peak_amps, sliced_wvf, a = picker(date1, date2, plot)
